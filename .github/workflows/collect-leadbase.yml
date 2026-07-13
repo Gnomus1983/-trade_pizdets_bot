@@ -17,17 +17,48 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install
+
+      - name: Prepare diagnostics
         run: |
-          python -m pip install --upgrade pip
-          pip install overturemaps pandas pyarrow shapely
+          mkdir -p output
+          python --version > output/environment.txt 2>&1
+          pip --version >> output/environment.txt 2>&1
+
+      - name: Install
+        id: install
+        continue-on-error: true
+        run: |
+          set +e
+          python -m pip install --upgrade pip > output/install.log 2>&1
+          pip install overturemaps pandas pyarrow shapely >> output/install.log 2>&1
+          code=$?
+          echo "$code" > output/install-exit-code.txt
+          exit $code
+
       - name: Collect
-        run: python collect_min.py
-      - name: Commit output
-        if: github.event_name != 'pull_request'
+        id: collect
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set +e
+          python collect_min.py > output/collect.log 2>&1
+          code=$?
+          echo "$code" > output/collect-exit-code.txt
+          exit $code
+
+      - name: Write outcome
+        if: always()
+        run: |
+          echo "install=${{ steps.install.outcome }}" > output/workflow-outcome.txt
+          echo "collect=${{ steps.collect.outcome }}" >> output/workflow-outcome.txt
+          find output -maxdepth 2 -type f -printf '%p %s bytes\n' >> output/workflow-outcome.txt
+
+      - name: Commit successful output
+        if: github.event_name != 'pull_request' && steps.collect.outcome == 'success'
         run: |
           git config user.name "LeadBase Bot"
           git config user.email "actions@users.noreply.github.com"
@@ -36,7 +67,10 @@ jobs:
             git commit -m "Generate Chișinău LeadBase candidates"
             git push
           fi
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload result and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: leadbase-candidates
           path: output
