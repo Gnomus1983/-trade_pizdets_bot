@@ -1,0 +1,22 @@
+name: Diagnostic
+
+on:
+  pull_request:
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create diagnostic file
+        run: |
+          mkdir -p diagnostic
+          echo "GitHub Actions runner works" > diagnostic/status.txt
+          date -u >> diagnostic/status.txt
+          python --version >> diagnostic/status.txt 2>&1
+      - name: Upload diagnostic artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostic
+          path: diagnostic
+          retention-days: 7
