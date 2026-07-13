@@ -6,6 +6,7 @@ on:
     paths:
       - collect_min.py
       - .github/workflows/collect-leadbase.yml
+  pull_request:
 
 permissions:
   contents: write
@@ -26,6 +27,7 @@ jobs:
       - name: Collect
         run: python collect_min.py
       - name: Commit output
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "LeadBase Bot"
           git config user.email "actions@users.noreply.github.com"
