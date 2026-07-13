@@ -1,0 +1,1 @@
+Retry LeadBase collection with diagnostic artifact enabled.

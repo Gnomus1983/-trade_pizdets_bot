@@ -1,0 +1,1 @@
+Trigger minimal Actions diagnostic.
