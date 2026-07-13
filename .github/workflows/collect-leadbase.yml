@@ -1,0 +1,41 @@
+name: Collect LeadBase
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - collect_min.py
+      - .github/workflows/collect-leadbase.yml
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install overturemaps pandas pyarrow shapely
+      - name: Collect
+        run: python collect_min.py
+      - name: Commit output
+        run: |
+          git config user.name "LeadBase Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add output
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate Chișinău LeadBase candidates"
+            git push
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leadbase-candidates
+          path: output
+          retention-days: 7
